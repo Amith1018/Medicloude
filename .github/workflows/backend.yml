@@ -1,0 +1,40 @@
+name: MediCloude Backend CI/CD (Django)
+
+on:
+  push:
+    branches: [main]
+    paths: ['medicloude/backend/**']
+  pull_request:
+    paths: ['medicloude/backend/**']
+
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: medicloude/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python manage.py check
+          python manage.py makemigrations --check
+          python manage.py test tests -v 2
+        env:
+          DJANGO_ENV: development
+          DB_ENGINE: sqlite
+          SECRET_KEY: ci-test-secret
+          JWT_SECRET_KEY: ci-test-jwt-secret
+      - name: Production deploy security check
+        run: python manage.py check --deploy
+        env:
+          DJANGO_ENV: production
+          DEBUG: 'false'
+          DB_ENGINE: sqlite
+          SECRET_KEY: ci-production-check-secret-key-with-50-plus-characters-0001
+          JWT_SECRET_KEY: ci-production-check-jwt-key-with-50-plus-characters-0002
+          ALLOWED_HOSTS: api.medicloude.example.com,localhost,127.0.0.1

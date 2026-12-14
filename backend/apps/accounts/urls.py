@@ -1,0 +1,51 @@
+from django.urls import path
+from apps.accounts.views import (
+    AcceptInvitationView,
+    CsrfCookieView,
+    ForgotPasswordView,
+    InvitationsView,
+    LoginView,
+    LogoutView,
+    MeView,
+    MySessionsView,
+    OTPSendView,
+    OTPVerifyView,
+    PatientRegisterView,
+    PublicHospitalsView,
+    RefreshTokenView,
+    ResetPasswordView,
+    SwitchHospitalView,
+    UserListView,
+    UserStatusView,
+    ValidateInvitationView,
+    VerifyEmailView,
+)
+
+auth_urlpatterns = [
+    path("csrf/", CsrfCookieView.as_view(), name="auth-csrf"),
+    path("public-hospitals/", PublicHospitalsView.as_view(), name="public-hospitals"),
+    path("register/", PatientRegisterView.as_view(), name="auth-register"),
+    path("register/patient/", PatientRegisterView.as_view(), name="auth-register-patient"),
+    path("login/", LoginView.as_view(), name="auth-login"),
+    path("logout/", LogoutView.as_view(), name="auth-logout"),
+    path("token/refresh/", RefreshTokenView.as_view(), name="auth-token-refresh"),
+    path("refresh/", RefreshTokenView.as_view(), name="auth-refresh"),
+    path("me/", MeView.as_view(), name="auth-me"),
+    path("switch-hospital/", SwitchHospitalView.as_view(), name="auth-switch-hospital"),
+    path("otp/send/", OTPSendView.as_view(), name="auth-otp-send"),
+    path("resend-otp/", OTPSendView.as_view(), name="auth-resend-otp"),
+    path("otp/verify/", OTPVerifyView.as_view(), name="auth-otp-verify"),
+    path("verify-otp/", OTPVerifyView.as_view(), name="auth-verify-otp"),
+    path("verify-email/", VerifyEmailView.as_view(), name="auth-verify-email"),
+    path("forgot-password/", ForgotPasswordView.as_view(), name="auth-forgot-password"),
+    path("reset-password/", ResetPasswordView.as_view(), name="auth-reset-password"),
+    path("invitations/validate/", ValidateInvitationView.as_view(), name="auth-validate-invitation"),
+    path("invitations/accept/", AcceptInvitationView.as_view(), name="auth-accept-invitation"),
+    path("sessions/", MySessionsView.as_view(), name="auth-sessions"),
+]
+
+user_urlpatterns = [
+    path("", UserListView.as_view(), name="users-list"),
+    path("invitations/", InvitationsView.as_view(), name="users-invitations"),
+    path("<int:user_id>/status/", UserStatusView.as_view(), name="users-status"),
+]

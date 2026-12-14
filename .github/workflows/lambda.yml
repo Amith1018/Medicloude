@@ -1,0 +1,51 @@
+name: MediCloude Lambda CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths: ['medicloude/lambda/**']
+  pull_request:
+    paths: ['medicloude/lambda/**']
+
+jobs:
+  validate-lambdas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test Lambda handlers via Django integration suite
+        run: |
+          cd medicloude/backend
+          pip install -r requirements.txt
+          python manage.py test tests.test_api_integration.APIIntegrationTests.test_lambda_handlers_direct_invocation -v 2
+      - name: Package Lambda ZIP artifacts
+        run: |
+          mkdir -p dist-lambda
+          (cd medicloude/lambda/otp && zip -r ../../../dist-lambda/otp.zip .)
+          (cd medicloude/lambda/email_notification && zip -r ../../../dist-lambda/email_notification.zip .)
+          (cd medicloude/lambda/event_notification && zip -r ../../../dist-lambda/event_notification.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lambda-packages
+          path: dist-lambda/*.zip
+
+  deploy-lambdas:
+    needs: validate-lambdas
+    if: github.ref == 'refs/heads/main' && secrets.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lambda-packages
+          path: dist-lambda
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Update Lambda function code
+        run: |
+          aws lambda update-function-code --function-name "${{ vars.AWS_LAMBDA_OTP_NAME || 'medicloude-otp' }}" --zip-file fileb://dist-lambda/otp.zip
+          aws lambda update-function-code --function-name "${{ vars.AWS_LAMBDA_EMAIL_NAME || 'medicloude-email-notification' }}" --zip-file fileb://dist-lambda/email_notification.zip
+          aws lambda update-function-code --function-name "${{ vars.AWS_LAMBDA_EVENT_NAME || 'medicloude-event-notification' }}" --zip-file fileb://dist-lambda/event_notification.zip
